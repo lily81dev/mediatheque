@@ -1,0 +1,19 @@
+{
+    "name": "formation/mediatheque",
+    "description": "Médiathèque : projet fil rouge PHP orienté objet",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "Mediatheque\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Mediatheque\\Tests\\": "tests/"
+        }
+    }
+}

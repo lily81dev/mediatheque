@@ -1,0 +1,113 @@
+<?php
+declare(strict_types=1);
+
+namespace Mediatheque\Model;
+
+use Mediatheque\Exception\DocumentIndisponibleException;
+use Mediatheque\Exception\DonneesInvalidesException;
+
+
+// Classe abstratite qui ne peut pas etre instancier
+abstract class Document implements Empruntable {
+
+use Horodate;
+
+ private string $titre;
+ private string $reference;
+ protected Statut $statut = Statut::Disponible;
+ 
+ // Un compteur par préfixe, partagé par tous les documents
+ private static array $compteurs = [
+    'LIV' => 0,
+    'DVD' => 0,
+    'MAG' => 0,
+ ];
+
+ public function __construct(string $titre) {
+    if(trim($titre)=== '') {
+            throw new DonneesInvalidesException('Le titre ne peut pas être vide.');
+        }
+        $this->titre = $titre;
+        $this->reference = self::prochaineReference(static::PREFIXE);
+        $this->horodater();
+    }
+    //Fabriquer la réference suivante pour un  prefixe : LIV-000001
+    private static function prochaineReference(string $prefixe): string {
+        self::$compteurs[$prefixe] = self::$compteurs[$prefixe] + 1;
+
+        return sprintf('%s-%06d' , $prefixe, self::$compteurs[$prefixe]);
+ }
+
+
+//Emprunter un document
+
+public function emprunter(): void{
+    if ($this->statut === Statut::Emprunte) {
+        throw new DocumentIndisponibleException();
+    }
+    $this->statut = Statut::Emprunte;
+}
+// Rendre un document
+
+public function rendre(): void {
+     $this->statut = Statut::Disponible;
+}
+
+//vérifier la disponbilité
+
+public function estDisponible(): bool{
+    return $this->statut === Statut::Disponible;
+}
+
+// Récupérer le titre
+public function getTitre(): string {
+    return $this->titre;
+}
+//recuperer la Régérence
+public function getReference(): string {
+    return $this->reference;
+}
+
+//affichage commun
+public function __toString(): string {
+    return $this->titre . ' [' . $this->statut->libelle() . ']';
+}
+
+public function dureePret(): int {
+    return static::DUREE_PRET;
+}
+
+public static function depuisTableau(array $donnees): self {
+    return match ($donnees['type'] ?? null) {
+        'livre' => new Livre(
+            $donnees['titre'],
+            $donnees['auteur'],
+            $donnees['isbn']
+        ),
+
+        'livre_numerique' => new LivreNumerique(
+            $donnees['titre'],
+            $donnees['auteur'],
+            $donnees['isbn']
+        ),
+
+        'dvd' => new Dvd(
+            $donnees['titre'],
+            $donnees['realisateur'],
+           (int) $donnees['duree_minutes']
+        ),
+
+        'magazine' => new Magazine(
+            $donnees['titre'],
+          (int) $donnees['numero']
+        ),
+
+        default => throw new DonneesInvalidesException(
+            'Type de document inconnu : ' . ($donnees['type'] ?? 'absent')
+        ),
+    };
+}
+
+//function abstraite à definir dans les classes filles, définir sa dure de prét 
+abstract public function type(): string;
+}
