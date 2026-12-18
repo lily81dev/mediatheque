@@ -7,10 +7,13 @@
         "php": ">=8.2"
     },
     "autoload": {
-        "psr-4": {
-            "Mediatheque\\": "src/"
-        }
+    "psr-4": {
+        "Mediatheque\\": "src/"
     },
+    "files": [
+        "src/helpers.php"
+    ]
+},
     "autoload-dev": {
         "psr-4": {
             "Mediatheque\\Tests\\": "tests/"

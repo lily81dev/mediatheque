@@ -22,4 +22,10 @@ public function estDisponible() : bool {
     public function type(): string{
         return 'Livre numérique';
     }
+
+
+// fichier se prête à plusieurs personnes en même temps 
+public function estPhysique(): bool {
+    return false;
+    }
 }

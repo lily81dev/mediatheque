@@ -12,6 +12,7 @@ abstract class Document implements Empruntable {
 
 use Horodate;
 
+ private ?int $id = null;
  private string $titre;
  private string $reference;
  protected Statut $statut = Statut::Disponible;
@@ -38,6 +39,27 @@ use Horodate;
         return sprintf('%s-%06d' , $prefixe, self::$compteurs[$prefixe]);
  }
 
+ // Récupérer le numéro donné par la base (null tant que le document n'y est pas)
+public function getId(): ?int {
+    return $this->id;
+}
+
+// Reprendre les valeurs enregistrées en base
+public function restaurer(int $id, string $reference, Statut $statut): void {
+    $this->id = $id;
+    $this->reference = $reference;
+    $this->statut = $statut;
+}
+
+// Un document physique ne se prête qu'à une personne à la fois
+public function estPhysique(): bool {
+    return true;
+}
+
+ public function getStatut(): Statut
+    {
+        return $this->statut;
+    }
 
 //Emprunter un document
 
@@ -78,35 +100,44 @@ public function dureePret(): int {
 }
 
 public static function depuisTableau(array $donnees): self {
-    return match ($donnees['type'] ?? null) {
+    $document = match ($donnees['type'] ?? null) {
         'livre' => new Livre(
             $donnees['titre'],
-            $donnees['auteur'],
+            $donnees['auteur'] ?? $donnees['createur'],
             $donnees['isbn']
         ),
 
         'livre_numerique' => new LivreNumerique(
             $donnees['titre'],
-            $donnees['auteur'],
+            $donnees['auteur'] ?? $donnees['createur'],
             $donnees['isbn']
         ),
 
         'dvd' => new Dvd(
             $donnees['titre'],
-            $donnees['realisateur'],
-           (int) $donnees['duree_minutes']
+            $donnees['realisateur'] ?? $donnees['createur'],
+            (int) $donnees['duree_minutes']
         ),
 
         'magazine' => new Magazine(
             $donnees['titre'],
-          (int) $donnees['numero']
-        ),
+         (int) $donnees['numero']
+),
+default => throw new DonneesInvalidesException(
+    'Type de document inconnu : ' . ($donnees['type'] ?? 'absent')
+),
+};
 
-        default => throw new DonneesInvalidesException(
-            'Type de document inconnu : ' . ($donnees['type'] ?? 'absent')
-        ),
-    };
+// La fiche vient de la base : on reprend son numéro, sa référence et son statut
+if (isset($donnees['id'])) {
+    $document->restaurer(
+        (int) $donnees['id'],
+        $donnees['reference'],
+        Statut::from($donnees['statut'])
+    );
 }
+return $document;
+}   
 
 //function abstraite à definir dans les classes filles, définir sa dure de prét 
 abstract public function type(): string;
