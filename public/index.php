@@ -5,11 +5,16 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
  
 use Mediatheque\Controller\CatalogueController;
+use Mediatheque\Core\Database;
 use Mediatheque\Core\Router;
+use Mediatheque\Repository\PdoDocumentRepository;
 use Mediatheque\Repository\DocumentsEnMemoire;
- 
+
 try {
-    $catalogue = new CatalogueController(new DocumentsEnMemoire());
+   $catalogueMemoire = new CatalogueController(new DocumentsEnMemoire());
+
+$catalogue = new CatalogueController(
+    new PdoDocumentRepository(Database::connexion()));
  
     $routeur = new Router();
  

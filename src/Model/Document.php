@@ -43,26 +43,6 @@ abstract class Document implements Empruntable
         return sprintf('%s-%06d', $prefixe, self::$compteurs[$prefixe]);
     }
 
-    // Récupérer le numéro donné par la base (null tant que le document n'y est pas)
-    public function getId(): ?int
-    {
-        return $this->id;
-    }
-
-    // Reprendre les valeurs enregistrées en base
-    public function restaurer(int $id, string $reference, Statut $statut): void
-    {
-        $this->id = $id;
-        $this->reference = $reference;
-        $this->statut = $statut;
-    }
-
-    // Un document physique ne se prête qu'à une personne à la fois
-    public function estPhysique(): bool
-    {
-        return true;
-    }
-
     //Emprunter un document
     public function emprunter(): void
     {
@@ -96,6 +76,25 @@ abstract class Document implements Empruntable
     {
         return $this->reference;
     }
+    // Récupérer le numéro donné par la base (null tant que le document n'y est pas)
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    // Reprendre les valeurs enregistrées en base
+    public function restaurer(int $id, string $reference, Statut $statut): void
+    {
+        $this->id = $id;
+        $this->reference = $reference;
+        $this->statut = $statut;
+    }
+
+    // Un document physique ne se prête qu'à une personne à la fois
+    public function estPhysique(): bool
+    {
+        return true;
+    }
 
     // Récupérer le statut
     public function getStatut(): Statut
@@ -117,29 +116,30 @@ abstract class Document implements Empruntable
     // Reconstruire un document à partir d'un tableau
     public static function depuisTableau(array $donnees): self
     {
-        $document = match ($donnees['type'] ?? '') {
+        $document = match ($donnees['type'] ?? null) {
             'livre' => new Livre(
-                $donnees['titre'] ?? '',
-                $donnees['auteur'] ?? $donnees['createur'] ?? '',
-                $donnees['isbn'] ?? ''
+                $donnees['titre'],
+                $donnees['auteur'] ?? $donnees['createur'],
+                $donnees['isbn']
             ),
 
             'livre_numerique' => new LivreNumerique(
-                $donnees['titre'] ?? '',
-                $donnees['auteur'] ?? $donnees['createur'] ?? '',
-                $donnees['isbn'] ?? ''
+                $donnees['titre'],
+                $donnees['auteur'] ?? $donnees['createur'],
+                $donnees['isbn']
             ),
 
             'dvd' => new Dvd(
-                $donnees['titre'] ?? '',
-                $donnees['realisateur'] ?? $donnees['createur'] ?? '',
-                (int) ($donnees['duree_minutes'] ?? 0)
+                $donnees['titre'],
+                $donnees['realisateur'] ?? $donnees['createur'],
+                (int) $donnees['duree_minutes']
             ),
 
             'magazine' => new Magazine(
-                $donnees['titre'] ?? '',
-                (int) ($donnees['numero'] ?? 0)
+                $donnees['titre'],
+                (int) $donnees['numero']
             ),
+
             default => throw new DonneesInvalidesException(
                 'Type de document inconnu : ' . ($donnees['type'] ?? 'absent')
             ),
@@ -148,13 +148,15 @@ abstract class Document implements Empruntable
         // La fiche vient de la base : on reprend son numéro, sa référence et son statut
         if (isset($donnees['id'])) {
             $document->restaurer(
-                (int) ($donnees['id'] ?? 0),
-                $donnees['reference'] ?? '',
-                Statut::from($donnees['statut'] ?? '')
+                (int) $donnees['id'],
+                $donnees['reference'],
+                Statut::from($donnees['statut'])
             );
         }
+
         return $document;
     }
+
 
     //function abstraite à définir dans les classes filles, définir sa dure de prêt 
     abstract public function type(): string;
