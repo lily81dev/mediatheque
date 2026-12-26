@@ -1,14 +1,15 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Mediatheque\Service;
 
 use DateTimeImmutable;
-use Mediatheque\Exception\DocumentIndisponibleException;
 use Mediatheque\Exception\LimiteEmpruntsException;
 use Mediatheque\Model\Document;
 use Mediatheque\Model\Emprunt;
 use Mediatheque\Model\Membre;
+use Mediatheque\Repository\EmpruntRepository;
 
 /**
  * Un membre ne sait pas emprunter tout seul : c'est la médiathèque
@@ -16,48 +17,25 @@ use Mediatheque\Model\Membre;
  */
 class Bibliotheque
 {
-    /** @var array<int, Emprunt> Tous les emprunts, en cours ou rendus */
-    private array $emprunts = [];
+    // Le dépôt des emprunts : c'est lui qui écrit dans la base
+    public function __construct(private EmpruntRepository $emprunts) {}
 
     public function emprunter(Membre $membre, Document $document, DateTimeImmutable $le): Emprunt
     {
-        // 1. On CONTRÔLE tout, dans l'ordre du CDC : le membre d'abord...
+        // 1. On contrôle le membre (RG-02)
         if (!$membre->peutEmprunter()) {
             throw new LimiteEmpruntsException();
         }
 
-        // ...puis le document.
-        if (!$document->estDisponible()) {
-            throw new DocumentIndisponibleException();
-        }
-
-        // 2. On n'ÉCRIT qu'à la fin, quand plus rien ne peut échouer.
+        // 2. On enregistre. C'est la base qui juge si le document est disponible (RG-03) :
+        //    si ce n'est pas le cas, le dépôt lance DocumentIndisponibleException.
         $emprunt = new Emprunt($document, $membre, $le);
+        $this->emprunts->enregistrer($emprunt);
+
+        // 3. La base a accepté : on met à jour les objets
         $document->emprunter();
         $membre->ajouterEmprunt($document);
-        $this->emprunts[] = $emprunt;
 
         return $emprunt;
-    }
-
-    public function rendre(Emprunt $emprunt, DateTimeImmutable $le): void
-    {
-        // clôturer() lance EmpruntDejaRenduException en cas de double retour.
-        // Elle est appelée en premier : si elle refuse, rien d'autre n'est modifié.
-        $emprunt->cloturer($le);
-        $emprunt->getDocument()->rendre();
-        $emprunt->getMembre()->retirerEmprunt($emprunt->getDocument());
-    }
-
-    /** @return array<int, Emprunt> */
-    public function empruntsEnRetard(DateTimeImmutable $au): array
-    {
-        $enRetard = [];
-        foreach ($this->emprunts as $emprunt) {
-            if ($emprunt->estEnCours() && $emprunt->estEnRetard($au)) {
-                $enRetard[] = $emprunt;
-            }
-        }
-        return $enRetard;
     }
 }
