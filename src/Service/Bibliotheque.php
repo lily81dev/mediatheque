@@ -42,7 +42,7 @@ class Bibliotheque
 
     public function rendre(Emprunt $emprunt, DateTimeImmutable $le): void
     {
-        // cloturer() lance EmpruntDejaRenduException en cas de double retour.
+        // clôturer() lance EmpruntDejaRenduException en cas de double retour.
         // Elle est appelée en premier : si elle refuse, rien d'autre n'est modifié.
         $emprunt->cloturer($le);
         $emprunt->getDocument()->rendre();

@@ -7,6 +7,6 @@ class DocumentIndisponibleException extends MediathequeException
 {
     public function __construct()
     {
-        parent::__construct('déjà emprunté.');
+        parent::__construct('Déjà emprunté.');
     }
 }

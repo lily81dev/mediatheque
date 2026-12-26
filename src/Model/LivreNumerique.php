@@ -8,7 +8,7 @@ class LivreNumerique extends Livre {
     public function emprunter(): void {
         // Ne rien faire
     }
-    //Rendre : aucun modification de disponibilté
+    //Rendre : aucun modification de disponibilité
     public function rendre () : void {
         // Ne rien faire
     }

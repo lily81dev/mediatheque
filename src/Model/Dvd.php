@@ -12,15 +12,17 @@ class Dvd extends Document
         private string $realisateur,
         private int $dureeMinutes
     ) {
-        parent::__construct($titre);
-
         // Durée du film entre 1 et 600 minutes
         if ($dureeMinutes < 1 || $dureeMinutes > 600) {
             throw new DonneesInvalidesException(
                 'La durée du DVD doit être comprise entre 1 et 600 minutes.'
             );
         }
+         // Construire le document après vérification
+        parent::__construct($titre);
+
     }
+
 
     // Retourner le type du document
 public function type(): string {
@@ -48,4 +50,7 @@ public function type(): string {
         . ', ' . $this->dureeMinutes . ' min' 
         . ' [' . $this->statut->libelle() . ']'; 
     } 
+    public function createur(): string {
+    return $this->realisateur;
+}
 }

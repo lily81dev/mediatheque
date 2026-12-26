@@ -69,4 +69,9 @@ public function nombreEmprunts(): int{
 public function getNom(): string{
     return $this->nom;
 }
+// Récupérer l'adresse email
+    public function getEmail(): string
+    {
+        return $this->email;
+    }
 }
